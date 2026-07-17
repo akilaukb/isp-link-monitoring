@@ -1,0 +1,14 @@
+# Secrets & runtime state — NEVER commit these (applies to all subfolders)
+tokens.json
+*.env
+!example.env
+login_debug.png
+login_debug.html
+
+# Playwright browsers
+ms-playwright/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo

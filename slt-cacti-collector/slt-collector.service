@@ -1,0 +1,41 @@
+# SLT Cacti collector -> Elasticsearch (runs every 5 min via --loop)
+#
+# Install on the Ubuntu VM:
+#   sudo mkdir -p /opt/slt
+#   sudo cp slt_cacti_collector.py /opt/slt/
+#   sudo sed -i 's/\r$//' /opt/slt/slt_cacti_collector.py
+#   sudo cp slt-collector.service /etc/systemd/system/
+#   sudo tee /etc/slt-collector.env >/dev/null <<'EOF'
+#   ES_PASS=<elastic password from /root/orel-siem-credentials.txt>
+#   CACTI_USER=EXAMPLEUSER
+#   CACTI_PASS=<cacti password>
+#   EOF
+#   sudo chmod 600 /etc/slt-collector.env
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now slt-collector
+#   journalctl -u slt-collector -f
+
+[Unit]
+Description=SLT Cacti bandwidth collector -> Elasticsearch
+After=network-online.target elasticsearch.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/slt
+EnvironmentFile=/etc/slt-collector.env
+Environment=ES_URL=https://localhost:9200
+Environment=ES_USER=elastic
+Environment=ES_CA=/etc/elasticsearch/certs/http_ca.crt
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/slt/slt_cacti_collector.py --loop
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/slt
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

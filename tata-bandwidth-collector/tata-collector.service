@@ -1,0 +1,51 @@
+# TATA bandwidth collector -> Elasticsearch (runs every 5 min via --loop)
+#
+# Install on the Ubuntu VM:
+#   sudo cp tata_collector.py /opt/tata/tata_collector.py
+#   sudo cp tokens.json       /opt/tata/tokens.json        # your bootstrapped refresh_token
+#   sudo cp tata-collector.service /etc/systemd/system/
+#   # put secrets into an env file readable only by root:
+#   sudo tee /etc/tata-collector.env >/dev/null <<'EOF'
+#   ES_PASS=<elastic password from /root/orel-siem-credentials.txt>
+#   TATA_USER=<portal username/email>
+#   TATA_PASS=<portal password>
+#   EOF
+#   sudo chmod 600 /etc/tata-collector.env
+#   # install the Chromium into a path the hardened service can read:
+#   sudo PLAYWRIGHT_BROWSERS_PATH=/opt/tata/ms-playwright python3 -m playwright install chromium
+#   sudo python3 -m playwright install-deps
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now tata-collector
+#   journalctl -u tata-collector -f          # watch it
+#
+# NOTE: fix Windows line endings first if you edited on Windows:
+#   sed -i 's/\r$//' /opt/tata/tata_collector.py
+
+[Unit]
+Description=TATA UFA/PMS bandwidth collector -> Elasticsearch
+After=network-online.target elasticsearch.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tata
+EnvironmentFile=/etc/tata-collector.env
+Environment=ES_URL=https://localhost:9200
+Environment=ES_USER=elastic
+Environment=ES_CA=/etc/elasticsearch/certs/http_ca.crt
+# Headless Chromium for the automated login lives here (readable under sandbox):
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/tata/ms-playwright
+Environment=TATA_HEADLESS=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/tata/tata_collector.py --loop
+Restart=always
+RestartSec=30
+# Light hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tata
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
